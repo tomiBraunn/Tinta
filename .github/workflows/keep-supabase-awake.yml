@@ -2,9 +2,9 @@ name: Keep Supabase Awake
 
 on:
   schedule:
-    # Every 6 hours. Supabase free tier pauses projects after ~7 days of
+    # Once a day. Supabase free tier pauses projects after ~7 days of
     # inactivity; this request counts as database activity.
-    - cron: "0 */6 * * *"
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 jobs:
