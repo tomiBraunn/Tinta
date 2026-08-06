@@ -42,12 +42,12 @@ export default function PieChart({ options, totalVotes }: { options: PollOption[
   const svgSize = center * 2
 
   return (
-    <div className="flex flex-col md:flex-row items-center gap-8">
+    <div className="flex flex-col items-center gap-8">
       <svg
         width={svgSize}
         height={svgSize}
         viewBox={`0 0 ${svgSize} ${svgSize}`}
-        className="shrink-0 w-full max-w-[260px] h-auto"
+        className="w-full max-w-[260px] h-auto"
       >
         {arcs.map((arc) => (
           <path key={arc.id} d={describeArc(center, center, radius, arc.startAngle, arc.endAngle)} fill={arc.color} stroke="white" strokeWidth="2" />
@@ -56,17 +56,17 @@ export default function PieChart({ options, totalVotes }: { options: PollOption[
         <text x={center} y={center - 4} textAnchor="middle" className="font-[family-name:var(--font-mono)]" fill="#111827" fontSize="18" fontWeight="700">{totalVotes}</text>
         <text x={center} y={center + 14} textAnchor="middle" fill="#6B7280" fontSize="11">{t('chart.votes')}</text>
       </svg>
-      <div className="flex-1 w-full space-y-3">
+      <div className="w-full space-y-3">
         {arcs.map((arc) => (
-          <div key={arc.id} className="flex items-center gap-3">
+          <div key={arc.id} className="flex items-center gap-3 min-w-0">
             <span className="w-2.5 h-2.5 shrink-0" style={{ backgroundColor: arc.color }} />
-            <span className="flex-1 text-sm text-paper-text truncate">{arc.option_text}</span>
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="w-16 bg-paper-border h-1.5">
+            <span className="flex-1 text-sm text-paper-text truncate min-w-0">{arc.option_text}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="w-14 sm:w-16 bg-paper-border h-1.5">
                 <div className="h-full transition-all duration-500" style={{ width: `${Math.max(arc.percentage, 1)}%`, backgroundColor: arc.color }} />
               </div>
-              <span className="font-[family-name:var(--font-mono)] text-xs text-paper-muted w-10 text-right">{Math.round(arc.percentage)}%</span>
-              <span className="font-[family-name:var(--font-mono)] text-xs text-paper-muted w-6 text-right">{arc.vote_count}</span>
+              <span className="font-[family-name:var(--font-mono)] text-xs text-paper-muted w-9 text-right">{Math.round(arc.percentage)}%</span>
+              <span className="font-[family-name:var(--font-mono)] text-xs text-paper-muted w-5 text-right">{arc.vote_count}</span>
             </div>
           </div>
         ))}

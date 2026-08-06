@@ -186,9 +186,9 @@ export default function PollView({
                 <h2 className="font-[family-name:var(--font-display)] font-semibold text-paper-text mb-3">{t('poll.voters')}</h2>
                 <div className="border border-paper-border divide-y divide-paper-border">
                   {votes.map((v, i) => (
-                    <div key={i} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                      <span className="text-paper-text">{v.voter_name}</span>
-                      <span className="text-paper-muted">{optionTextById.get(v.option_id)}</span>
+                    <div key={i} className="flex items-center justify-between px-4 py-2.5 text-sm gap-3 min-w-0">
+                      <span className="text-paper-text truncate min-w-0">{v.voter_name}</span>
+                      <span className="text-paper-muted truncate min-w-0">{optionTextById.get(v.option_id)}</span>
                     </div>
                   ))}
                 </div>
