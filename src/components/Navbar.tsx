@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabaseClient'
 import { useI18n } from '@/components/LanguageProvider'
@@ -10,9 +10,12 @@ import type { User } from '@supabase/supabase-js'
 
 export default function Navbar() {
   const router = useRouter()
+  const pathname = usePathname()
   const { t } = useI18n()
   const { theme, toggle } = useTheme()
   const [user, setUser] = useState<User | null>(null)
+
+  const isLanding = pathname === '/'
 
   useEffect(() => {
     const supabase = createClient()
@@ -62,15 +65,27 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link href="/login" className="text-sm text-paper-muted hover:text-paper-primary transition-colors px-3 py-1.5">
-                {t('nav.signIn')}
-              </Link>
-              <Link
-                href="/register"
-                className="text-sm bg-paper-primary text-paper-surface px-4 py-1.5 hover:opacity-80 transition-opacity"
-              >
-                {t('nav.signUp')}
-              </Link>
+              {!isLanding && (
+                <>
+                  <Link href="/login" className="text-sm text-paper-muted hover:text-paper-primary transition-colors px-3 py-1.5">
+                    {t('nav.signIn')}
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="text-sm bg-paper-primary text-paper-surface px-4 py-1.5 hover:opacity-80 transition-opacity"
+                  >
+                    {t('nav.signUp')}
+                  </Link>
+                </>
+              )}
+              {isLanding && (
+                <Link
+                  href="/polls/create"
+                  className="text-sm bg-paper-primary text-paper-surface px-4 py-1.5 hover:opacity-80 transition-opacity"
+                >
+                  {t('nav.new')}
+                </Link>
+              )}
             </>
           )}
         </div>

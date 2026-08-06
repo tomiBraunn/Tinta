@@ -14,7 +14,7 @@ export const translations = {
     'home.eyebrow': 'Real-time results',
     'home.tagline':
       'Create polls, share the link and watch results update live. No sign-up required to vote.',
-    'home.ctaStart': 'Get started free',
+    'home.ctaCreate': 'Create a poll',
     'home.ctaBrowse': 'Browse public polls',
     'home.feat1Title': 'Easy to create',
     'home.feat1Desc': 'Create your poll with the options you want in seconds',
@@ -124,7 +124,7 @@ export const translations = {
     'home.eyebrow': 'Resultados en tiempo real',
     'home.tagline':
       'Creá encuestas, compartí el link y mirá los resultados actualizarse en vivo. Sin registro para votar.',
-    'home.ctaStart': 'Empezar gratis',
+    'home.ctaCreate': 'Crear una encuesta',
     'home.ctaBrowse': 'Ver encuestas públicas',
     'home.feat1Title': 'Fácil de crear',
     'home.feat1Desc': 'En segundos creás tu encuesta con las opciones que quieras',

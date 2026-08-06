@@ -21,10 +21,10 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
-              href="/register"
+              href="/polls/create"
               className="bg-paper-primary text-paper-surface px-7 py-3 text-sm font-medium hover:opacity-80 transition-opacity"
             >
-              {t('home.ctaStart')}
+              {t('home.ctaCreate')}
             </Link>
             <Link
               href="/polls"
