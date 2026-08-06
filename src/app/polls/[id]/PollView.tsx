@@ -76,11 +76,15 @@ export default function PollView({
   }, [poll.id])
 
   useEffect(() => {
+    const orFilter = userId
+      ? `voter_session.eq.${sessionId},voter_id.eq.${userId}`
+      : `voter_session.eq.${sessionId}`
+
     supabase
       .from('votes')
       .select('option_id')
       .eq('poll_id', poll.id)
-      .or(`voter_session.eq.${sessionId},voter_id.eq.${userId || 'none'}`)
+      .or(orFilter)
       .then(({ data }) => {
         if (data && data.length > 0) setHasVoted(true)
       })

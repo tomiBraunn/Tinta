@@ -43,7 +43,12 @@ export default function PieChart({ options, totalVotes }: { options: PollOption[
 
   return (
     <div className="flex flex-col md:flex-row items-center gap-8">
-      <svg width={svgSize} height={svgSize} viewBox={`0 0 ${svgSize} ${svgSize}`} className="shrink-0">
+      <svg
+        width={svgSize}
+        height={svgSize}
+        viewBox={`0 0 ${svgSize} ${svgSize}`}
+        className="shrink-0 w-full max-w-[260px] h-auto"
+      >
         {arcs.map((arc) => (
           <path key={arc.id} d={describeArc(center, center, radius, arc.startAngle, arc.endAngle)} fill={arc.color} stroke="white" strokeWidth="2" />
         ))}

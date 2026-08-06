@@ -28,11 +28,15 @@ export async function POST(request: Request) {
   }
 
   if (!poll.allow_multiple) {
+    const orFilter = user
+      ? `voter_session.eq.${voter_session},voter_id.eq.${user.id}`
+      : `voter_session.eq.${voter_session}`
+
     const { data: existing } = await supabase
       .from('votes')
       .select('id')
       .eq('poll_id', poll_id)
-      .or(`voter_session.eq.${voter_session},voter_id.eq.${user?.id || 'none'}`)
+      .or(orFilter)
       .maybeSingle()
 
     if (existing) {

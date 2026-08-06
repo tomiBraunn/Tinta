@@ -117,11 +117,15 @@ export async function vote(pollId: string, optionId: string, voterSession: strin
   if (nameError) return { error: nameError }
 
   if (!poll.allow_multiple) {
+    const orFilter = user
+      ? `voter_session.eq.${voterSession},voter_id.eq.${user.id}`
+      : `voter_session.eq.${voterSession}`
+
     const { data: existing } = await supabase
       .from('votes')
       .select('id')
       .eq('poll_id', pollId)
-      .or(`voter_session.eq.${voterSession},voter_id.eq.${user?.id || 'none'}`)
+      .or(orFilter)
       .maybeSingle()
 
     if (existing) {
