@@ -57,7 +57,7 @@ CREATE POLICY "polls_delete" ON polls FOR DELETE USING (auth.uid() = created_by)
 
 CREATE POLICY "poll_options_select" ON poll_options FOR SELECT USING (true);
 CREATE POLICY "poll_options_insert" ON poll_options FOR INSERT WITH CHECK (
-  EXISTS (SELECT 1 FROM polls WHERE id = poll_id AND created_by = auth.uid())
+  EXISTS (SELECT 1 FROM polls WHERE id = poll_id AND (created_by = auth.uid() OR created_by IS NULL))
 );
 CREATE POLICY "poll_options_delete" ON poll_options FOR DELETE USING (
   EXISTS (SELECT 1 FROM polls WHERE id = poll_id AND created_by = auth.uid())
