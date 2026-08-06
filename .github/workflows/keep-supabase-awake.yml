@@ -1,0 +1,25 @@
+name: Keep Supabase Awake
+
+on:
+  schedule:
+    # Every 6 hours. Supabase free tier pauses projects after ~7 days of
+    # inactivity; this request counts as database activity.
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping Supabase database
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query database via Supabase REST API
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}/rest/v1/polls?select=id&limit=1" \
+            -H "apikey: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}")
+          echo "Supabase responded with HTTP $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "Unexpected response from Supabase (got $STATUS)."
+            exit 1
+          fi
