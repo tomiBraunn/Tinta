@@ -44,8 +44,10 @@ describe('describeArc', () => {
 
   it('returns a full-circle arc path when arc spans 360 degrees', () => {
     const path = describeArc(cx, cy, r, 0, 360)
-    expect(path).toContain(`M ${cx - r} ${cy}`)
-    expect(path).toContain(`A ${r} ${r} 0 1 1`)
+    const arcCommands = path.match(/A 110 110 0 1 1/g) || []
+    expect(arcCommands).toHaveLength(2)
+    expect(path.startsWith(`M ${cx} ${cy - r}`)).toBe(true)
+    expect(path).not.toContain('0.01')
   })
 
   it('returns a wedge-shaped path for an arc less than 180 degrees', () => {
@@ -63,7 +65,8 @@ describe('describeArc', () => {
 
   it('handles arc that completes exactly 360 due to span overflow', () => {
     const path = describeArc(cx, cy, r, 0, 400)
-    expect(path).toContain(`M ${cx - r} ${cy}`)
-    expect(path).toContain(`A ${r} ${r} 0 1 1`)
+    const arcCommands = path.match(/A 110 110 0 1 1/g) || []
+    expect(arcCommands).toHaveLength(2)
+    expect(path).not.toContain('0.01')
   })
 })

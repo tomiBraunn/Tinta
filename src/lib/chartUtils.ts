@@ -4,7 +4,11 @@ export function polarToCartesian(cx: number, cy: number, r: number, angleDeg: nu
 }
 
 export function describeArc(cx: number, cy: number, r: number, start: number, end: number) {
-  if (end - start >= 360) return `M ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx - r} ${cy - 0.01}`
+  if (end - start >= 360) {
+    const p0 = polarToCartesian(cx, cy, r, start)
+    const p180 = polarToCartesian(cx, cy, r, start + 180)
+    return `M ${p0.x} ${p0.y} A ${r} ${r} 0 1 1 ${p180.x} ${p180.y} A ${r} ${r} 0 1 1 ${p0.x} ${p0.y}`
+  }
   const startP = polarToCartesian(cx, cy, r, start)
   const endP = polarToCartesian(cx, cy, r, end)
   const largeArc = end - start > 180 ? 1 : 0
