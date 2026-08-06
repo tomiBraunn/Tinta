@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabaseClient'
 import { useI18n } from '@/components/LanguageProvider'
+import { isPollClosed, validateVoterName, formatDateTime } from '@/lib/pollUtils'
 import PieChart from '@/components/PieChart'
 import type { Poll, PollOption } from '@/types'
 
@@ -23,13 +24,17 @@ export default function PollView({
   poll,
   options: initialOptions,
   totalVotes: initialTotal,
+  votes,
+  isAdmin,
 }: {
   poll: Poll
   options: PollOption[]
   totalVotes: number
+  votes: { option_id: string; voter_name: string }[]
+  isAdmin: boolean
 }) {
   const router = useRouter()
-  const { t } = useI18n()
+  const { lang, t } = useI18n()
   const supabase = createClient()
   const sessionId = getSessionId()
 
@@ -37,9 +42,12 @@ export default function PollView({
   const [totalVotes, setTotalVotes] = useState(initialTotal)
   const [hasVoted, setHasVoted] = useState(false)
   const [selectedOptions, setSelectedOptions] = useState<string[]>([])
+  const [voterName, setVoterName] = useState('')
   const [voting, setVoting] = useState(false)
   const [error, setError] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
+
+  const closed = isPollClosed(poll)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id || null))
@@ -87,7 +95,12 @@ export default function PollView({
   }
 
   const handleVote = async () => {
-    if (selectedOptions.length === 0 || voting) return
+    if (selectedOptions.length === 0 || voting || closed) return
+    const nameError = validateVoterName(voterName, poll.require_name)
+    if (nameError) {
+      setError(t('poll.nameRequired'))
+      return
+    }
     setVoting(true)
     setError('')
 
@@ -95,11 +108,22 @@ export default function PollView({
       const res = await fetch('/api/vote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ poll_id: poll.id, option_id: optionId, voter_session: sessionId }),
+        body: JSON.stringify({
+          poll_id: poll.id,
+          option_id: optionId,
+          voter_session: sessionId,
+          voter_name: voterName.trim(),
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error === 'already-voted' ? t('poll.alreadyVoted') : t('poll.voteError'))
+        setError(
+          data.error === 'already-voted'
+            ? t('poll.alreadyVoted')
+            : data.error === 'poll-closed'
+              ? t('poll.closed')
+              : t('poll.voteError')
+        )
         setVoting(false)
         return
       }
@@ -109,6 +133,14 @@ export default function PollView({
     setVoting(false)
     router.refresh()
   }
+
+  const showResults = hasVoted || closed
+  const showVoters =
+    votes.length > 0 &&
+    (isAdmin || poll.names_visibility === 'public') &&
+    showResults
+
+  const optionTextById = new Map(options.map((o) => [o.id, o.option_text]))
 
   return (
     <div className="max-w-xl mx-auto mt-8 px-6 pb-16">
@@ -124,12 +156,44 @@ export default function PollView({
           <span>{poll.allow_multiple ? t('poll.multiple') : t('poll.single')}</span>
           <span className="w-px h-3 bg-paper-border" />
           <span className="font-[family-name:var(--font-mono)]">{totalVotes === 1 ? t('poll.voteOne', { count: totalVotes }) : t('poll.votes', { count: totalVotes })}</span>
+          {poll.closes_at && (
+            <>
+              <span className="w-px h-3 bg-paper-border" />
+              <span>{t('poll.closesOn', { date: formatDateTime(poll.closes_at, lang) })}</span>
+            </>
+          )}
         </div>
 
-        {hasVoted ? (
+        {closed && (
+          <div className="border border-paper-danger/30 bg-paper-danger/5 text-paper-danger text-sm px-4 py-3 mb-6">
+            {t('poll.closed')}
+          </div>
+        )}
+
+        {showResults ? (
           <div>
-            <p className="font-[family-name:var(--font-mono)] text-xs text-paper-success mb-6">{t('poll.voted')}</p>
+            {!closed && (
+              <p className="font-[family-name:var(--font-mono)] text-xs text-paper-success mb-6">{t('poll.voted')}</p>
+            )}
             <PieChart options={options} totalVotes={totalVotes} />
+
+            {showVoters && (
+              <div className="mt-8">
+                <h2 className="font-[family-name:var(--font-display)] font-semibold text-paper-text mb-3">{t('poll.voters')}</h2>
+                <div className="border border-paper-border divide-y divide-paper-border">
+                  {votes.map((v, i) => (
+                    <div key={i} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                      <span className="text-paper-text">{v.voter_name}</span>
+                      <span className="text-paper-muted">{optionTextById.get(v.option_id)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {poll.require_name && !isAdmin && poll.names_visibility === 'admin' && votes.length > 0 && (
+              <p className="text-xs text-paper-muted mt-6">{t('poll.namesAdminOnly')}</p>
+            )}
           </div>
         ) : (
           <div>
@@ -161,6 +225,17 @@ export default function PollView({
                 )
               })}
             </div>
+            {poll.require_name && (
+              <div className="mb-5">
+                <label htmlFor="voterName" className="block text-sm font-medium text-paper-text mb-1.5">{t('poll.yourName')}</label>
+                <input
+                  id="voterName" type="text" value={voterName}
+                  onChange={(e) => setVoterName(e.target.value)}
+                  placeholder={t('poll.namePlaceholder')}
+                  className="w-full border border-paper-border bg-paper-surface px-4 py-2.5 text-sm text-paper-text placeholder:text-paper-muted/50 focus:outline-none focus:border-paper-primary transition-colors"
+                />
+              </div>
+            )}
             {error && (
               <div className="border border-paper-danger/30 bg-paper-danger/5 text-paper-danger text-sm px-4 py-3 mb-4">{error}</div>
             )}

@@ -6,12 +6,17 @@ import { useI18n } from '@/components/LanguageProvider'
 
 const initialState = { error: '' }
 
-export default function PollForm() {
+export default function PollForm({ isAuthenticated }: { isAuthenticated: boolean }) {
   const { t } = useI18n()
   const [state, formAction, pending] = useActionState(createPoll, initialState)
 
   return (
     <form action={formAction} className="space-y-6">
+      {!isAuthenticated && (
+        <div className="border border-paper-primary/30 bg-paper-primary/5 text-sm text-paper-text px-4 py-3 leading-relaxed">
+          {t('create.guestNotice')}
+        </div>
+      )}
       <div>
         <label htmlFor="title" className="block text-sm font-medium text-paper-text mb-1.5">{t('create.pollTitle')}</label>
         <input
@@ -41,6 +46,30 @@ export default function PollForm() {
           <p className="text-xs text-paper-muted">{t('create.allowMultipleHint')}</p>
         </div>
       </label>
+      <label className="flex items-center gap-3 border border-paper-border p-3 cursor-pointer hover:bg-paper-subtle transition-colors">
+        <input id="requireName" name="requireName" type="checkbox" className="w-4 h-4 accent-paper-primary" />
+        <div>
+          <span className="text-sm font-medium text-paper-text">{t('create.requireName')}</span>
+        </div>
+      </label>
+      <fieldset className="border border-paper-border p-4 space-y-2">
+        <legend className="text-sm font-medium text-paper-text px-1">{t('create.nameVisibility')}</legend>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="namesVisibility" value="public" className="accent-paper-primary" />
+          <span className="text-sm text-paper-text">{t('create.namesPublic')}</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="namesVisibility" value="admin" defaultChecked className="accent-paper-primary" />
+          <span className="text-sm text-paper-text">{t('create.namesAdmin')}</span>
+        </label>
+      </fieldset>
+      <div>
+        <label htmlFor="closesAt" className="block text-sm font-medium text-paper-text mb-1.5">{t('create.closesAt')}</label>
+        <input
+          id="closesAt" name="closesAt" type="datetime-local"
+          className="w-full border border-paper-border bg-paper-surface px-4 py-2.5 text-sm text-paper-text focus:outline-none focus:border-paper-primary transition-colors"
+        />
+      </div>
       {state?.error && (
         <div className="border border-paper-danger/30 bg-paper-danger/5 text-paper-danger text-sm px-4 py-3">{state.error}</div>
       )}

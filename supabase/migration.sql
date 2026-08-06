@@ -16,7 +16,13 @@ CREATE TABLE IF NOT EXISTS polls (
   created_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   allow_multiple BOOLEAN DEFAULT FALSE,
-  is_active BOOLEAN DEFAULT TRUE
+  is_active BOOLEAN DEFAULT TRUE,
+  is_public BOOLEAN DEFAULT FALSE,
+  expires_at TIMESTAMPTZ,
+  closes_at TIMESTAMPTZ,
+  require_name BOOLEAN DEFAULT FALSE,
+  names_visibility TEXT DEFAULT 'admin' CHECK (names_visibility IN ('public', 'admin')),
+  admin_token TEXT
 );
 
 CREATE TABLE IF NOT EXISTS poll_options (
@@ -31,6 +37,7 @@ CREATE TABLE IF NOT EXISTS votes (
   option_id UUID NOT NULL REFERENCES poll_options(id) ON DELETE CASCADE,
   voter_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
   voter_session TEXT DEFAULT '',
+  voter_name TEXT DEFAULT '',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -44,7 +51,7 @@ CREATE POLICY "profiles_insert" ON profiles FOR INSERT WITH CHECK (auth.uid() = 
 CREATE POLICY "profiles_update" ON profiles FOR UPDATE USING (auth.uid() = id);
 
 CREATE POLICY "polls_select" ON polls FOR SELECT USING (true);
-CREATE POLICY "polls_insert" ON polls FOR INSERT WITH CHECK (auth.uid() = created_by);
+CREATE POLICY "polls_insert" ON polls FOR INSERT WITH CHECK (auth.uid() = created_by OR created_by IS NULL);
 CREATE POLICY "polls_update" ON polls FOR UPDATE USING (auth.uid() = created_by);
 CREATE POLICY "polls_delete" ON polls FOR DELETE USING (auth.uid() = created_by);
 

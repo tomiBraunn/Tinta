@@ -12,6 +12,12 @@ export interface Poll {
   created_at: string
   allow_multiple: boolean
   is_active: boolean
+  is_public: boolean
+  expires_at: string | null
+  closes_at: string | null
+  require_name: boolean
+  names_visibility: 'public' | 'admin'
+  admin_token?: string | null
   profiles?: Profile
   options?: PollOption[]
 }
@@ -30,5 +36,6 @@ export interface Vote {
   option_id: string
   voter_id: string | null
   voter_session: string
+  voter_name: string
   created_at: string
 }

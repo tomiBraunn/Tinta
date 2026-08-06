@@ -1,11 +1,25 @@
 import { createClient } from '@/lib/supabaseServer'
+import { deleteExpiredPolls } from '@/lib/expiredPolls'
+import { isPollExpired } from '@/lib/pollUtils'
 import { notFound } from 'next/navigation'
 import PollView from './PollView'
-import type { PollOption } from '@/types'
+import type { Poll, PollOption } from '@/types'
 
-export default async function PollPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PollPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  await deleteExpiredPolls()
+
   const { id } = await params
+  const query = await searchParams
+  const adminParam = typeof query.admin === 'string' ? query.admin : ''
+
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
 
   const { data: poll } = await supabase
     .from('polls')
@@ -13,11 +27,14 @@ export default async function PollPage({ params }: { params: Promise<{ id: strin
     .eq('id', id)
     .single()
 
-  if (!poll) {
+  if (!poll || isPollExpired(poll)) {
     notFound()
   }
 
-  const { data: votes } = await supabase.from('votes').select('*').eq('poll_id', id)
+  const { data: votes } = await supabase
+    .from('votes')
+    .select('option_id, voter_name')
+    .eq('poll_id', id)
 
   const counts: Record<string, number> = {}
   votes?.forEach((v) => { counts[v.option_id] = (counts[v.option_id] || 0) + 1 })
@@ -27,5 +44,20 @@ export default async function PollPage({ params }: { params: Promise<{ id: strin
     vote_count: counts[opt.id] || 0,
   }))
 
-  return <PollView poll={poll} options={optionsWithCounts} totalVotes={votes?.length || 0} />
+  const isAdmin =
+    (!!user && poll.created_by === user.id) ||
+    (!!poll.admin_token && adminParam === poll.admin_token)
+
+  const safePoll = { ...(poll as Poll) }
+  delete safePoll.admin_token
+
+  return (
+    <PollView
+      poll={safePoll as Poll}
+      options={optionsWithCounts}
+      totalVotes={votes?.length || 0}
+      votes={(votes || []).map((v) => ({ option_id: v.option_id, voter_name: v.voter_name || '' }))}
+      isAdmin={isAdmin}
+    />
+  )
 }

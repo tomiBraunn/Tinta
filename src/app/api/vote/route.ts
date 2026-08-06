@@ -1,20 +1,30 @@
 import { createClient } from '@/lib/supabaseServer'
+import { validateVoterName } from '@/lib/pollUtils'
 import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { poll_id, option_id, voter_session } = await request.json()
+  const { poll_id, option_id, voter_session, voter_name } = await request.json()
 
   const { data: poll } = await supabase
     .from('polls')
-    .select('allow_multiple')
+    .select('allow_multiple, closes_at, require_name')
     .eq('id', poll_id)
     .single()
 
   if (!poll) {
     return NextResponse.json({ error: 'Poll not found' }, { status: 404 })
+  }
+
+  if (poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now()) {
+    return NextResponse.json({ error: 'poll-closed' }, { status: 400 })
+  }
+
+  const nameError = validateVoterName(voter_name || '', poll.require_name)
+  if (nameError) {
+    return NextResponse.json({ error: nameError }, { status: 400 })
   }
 
   if (!poll.allow_multiple) {
@@ -32,7 +42,13 @@ export async function POST(request: Request) {
 
   const { error } = await supabase
     .from('votes')
-    .insert({ poll_id, option_id, voter_id: user?.id || null, voter_session })
+    .insert({
+      poll_id,
+      option_id,
+      voter_id: user?.id || null,
+      voter_session,
+      voter_name: (voter_name || '').trim(),
+    })
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 })
