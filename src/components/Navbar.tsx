@@ -34,7 +34,7 @@ export default function Navbar() {
     <nav className="bg-paper-surface border-b border-paper-border sticky top-0 z-50">
       <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
         <Link href="/" className="font-[family-name:var(--font-display)] font-bold text-lg text-paper-primary tracking-tight">
-          Tinta
+          Tinta<span className="text-paper-secondary">.</span>
         </Link>
         <div className="flex items-center gap-2">
           <button
