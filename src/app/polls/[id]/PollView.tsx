@@ -26,12 +26,16 @@ export default function PollView({
   totalVotes: initialTotal,
   votes,
   isAdmin,
+  hasPassword,
+  adminToken,
 }: {
   poll: Poll
   options: PollOption[]
   totalVotes: number
   votes: { option_id: string; voter_name: string }[]
   isAdmin: boolean
+  hasPassword: boolean
+  adminToken: string
 }) {
   const router = useRouter()
   const { lang, t } = useI18n()
@@ -43,6 +47,7 @@ export default function PollView({
   const [hasVoted, setHasVoted] = useState(false)
   const [selectedOptions, setSelectedOptions] = useState<string[]>([])
   const [voterName, setVoterName] = useState('')
+  const [password, setPassword] = useState('')
   const [voting, setVoting] = useState(false)
   const [error, setError] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
@@ -117,6 +122,8 @@ export default function PollView({
           option_id: optionId,
           voter_session: sessionId,
           voter_name: voterName.trim(),
+          voter_password: password,
+          admin_token: adminToken,
         }),
       })
       const data = await res.json()
@@ -126,7 +133,9 @@ export default function PollView({
             ? t('poll.alreadyVoted')
             : data.error === 'poll-closed'
               ? t('poll.closed')
-              : t('poll.voteError')
+              : data.error === 'wrong-password'
+                ? t('poll.wrongPassword')
+                : t('poll.voteError')
         )
         setVoting(false)
         return
@@ -236,6 +245,17 @@ export default function PollView({
                   id="voterName" type="text" value={voterName}
                   onChange={(e) => setVoterName(e.target.value)}
                   placeholder={t('poll.namePlaceholder')}
+                  className="w-full border border-paper-border bg-paper-surface px-4 py-2.5 text-sm text-paper-text placeholder:text-paper-muted/50 focus:outline-none focus:border-paper-primary transition-colors"
+                />
+              </div>
+            )}
+            {hasPassword && !isAdmin && (
+              <div className="mb-5">
+                <p className="text-xs text-paper-muted mb-1.5 font-[family-name:var(--font-mono)]">{t('poll.protected')}</p>
+                <input
+                  id="pollPassword" type="password" value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={t('poll.passwordPlaceholder')}
                   className="w-full border border-paper-border bg-paper-surface px-4 py-2.5 text-sm text-paper-text placeholder:text-paper-muted/50 focus:outline-none focus:border-paper-primary transition-colors"
                 />
               </div>

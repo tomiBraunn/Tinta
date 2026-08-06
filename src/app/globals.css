@@ -7,16 +7,45 @@
   --font-display: "Playfair Display", Georgia, serif;
   --font-mono: "PT Mono", "JetBrains Mono", ui-monospace, monospace;
 
-  --color-paper-primary: #111111;
-  --color-paper-secondary: #8B5CF6;
-  --color-paper-success: #16A34A;
-  --color-paper-warning: #D97706;
-  --color-paper-danger: #DC2626;
-  --color-paper-surface: #FFFFFF;
-  --color-paper-text: #111827;
-  --color-paper-muted: #6B7280;
-  --color-paper-border: #E5E7EB;
-  --color-paper-subtle: #F9FAFB;
+  --color-paper-primary: var(--paper-primary);
+  --color-paper-secondary: var(--paper-secondary);
+  --color-paper-success: var(--paper-success);
+  --color-paper-warning: var(--paper-warning);
+  --color-paper-danger: var(--paper-danger);
+  --color-paper-surface: var(--paper-surface);
+  --color-paper-text: var(--paper-text);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-border: var(--paper-border);
+  --color-paper-subtle: var(--paper-subtle);
+}
+
+:root {
+  --paper-primary: #111111;
+  --paper-secondary: #8B5CF6;
+  --paper-success: #16A34A;
+  --paper-warning: #D97706;
+  --paper-danger: #DC2626;
+  --paper-surface: #FFFFFF;
+  --paper-text: #111827;
+  --paper-muted: #6B7280;
+  --paper-border: #E5E7EB;
+  --paper-subtle: #F9FAFB;
+  --paper-grid: rgba(0, 0, 0, 0.015);
+}
+
+.dark {
+  color-scheme: dark;
+  --paper-primary: #F3F4F6;
+  --paper-secondary: #A78BFA;
+  --paper-success: #4ADE80;
+  --paper-warning: #FBBF24;
+  --paper-danger: #F87171;
+  --paper-surface: #1F2937;
+  --paper-text: #F9FAFB;
+  --paper-muted: #9CA3AF;
+  --paper-border: #374151;
+  --paper-subtle: #111827;
+  --paper-grid: rgba(255, 255, 255, 0.03);
 }
 
 body {
@@ -28,14 +57,14 @@ body {
       0deg,
       transparent,
       transparent 40px,
-      rgba(0, 0, 0, 0.015) 40px,
-      rgba(0, 0, 0, 0.015) 41px
+      var(--paper-grid) 40px,
+      var(--paper-grid) 41px
     ),
     repeating-linear-gradient(
       90deg,
       transparent,
       transparent 40px,
-      rgba(0, 0, 0, 0.015) 40px,
-      rgba(0, 0, 0, 0.015) 41px
+      var(--paper-grid) 40px,
+      var(--paper-grid) 41px
     );
 }

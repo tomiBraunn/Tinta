@@ -11,11 +11,14 @@ their answer, and the tally draws itself as it happens.
 
 ## What you can do
 
-- **Create polls in seconds** — write a question, add the options (comma separated)
-  and share the link. You can let people pick just one option or several.
-- **Create polls without an account** — guests can create polls too: they won't
-  appear on the public list and are deleted automatically after 7 days. Sign in
-  to publish polls on the public list.
+- **Create polls in seconds** — write a question, add the options one by one
+  (you can reorder them) and share the link. You can let people pick just one
+  option or several.
+- **Create polls without an account** — no registration needed. Choose whether
+  your poll is public (it shows on the public list) or private (only people
+  with the link can access it), and it stays online for as long as you want.
+- **Protect polls with a password** — optionally add a password that voters
+  must enter before they can vote. The poll creator never needs it.
 - **Vote anonymously** — your visitors don't need to register. Each person gets
   one vote per poll, tracked with a private session. Polls can ask voters for
   their name, and you choose whether everyone sees who voted or only you.
@@ -26,12 +29,13 @@ their answer, and the tally draws itself as it happens.
   polls and your totals.
 - **Use it in your language** — the interface automatically switches between
   English and Spanish based on your browser language.
+- **Light or dark** — switch between paper and ink with a single click.
 
 ## How it looks
 
 The design is inspired by the classroom: serif typography, warm paper tones,
-monospace details and a simple, readable layout. No dark modes, no gradients —
-just clear information, like a well-kept notebook.
+monospace details and a simple, readable layout — with a dark mode for late
+night voting. No gradients, just clear information, like a well-kept notebook.
 
 ## Running it locally
 

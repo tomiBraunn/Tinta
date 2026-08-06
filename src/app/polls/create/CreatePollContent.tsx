@@ -3,7 +3,7 @@
 import PollForm from '@/components/PollForm'
 import { useI18n } from '@/components/LanguageProvider'
 
-export default function CreatePollContent({ isAuthenticated }: { isAuthenticated: boolean }) {
+export default function CreatePollContent() {
   const { t } = useI18n()
 
   return (
@@ -13,7 +13,7 @@ export default function CreatePollContent({ isAuthenticated }: { isAuthenticated
         <p className="text-sm text-paper-muted mt-1">{t('create.subtitle')}</p>
       </div>
       <div className="bg-paper-surface border border-paper-border p-8">
-        <PollForm isAuthenticated={isAuthenticated} />
+        <PollForm />
       </div>
     </div>
   )

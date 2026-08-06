@@ -3,6 +3,7 @@ import { Playfair_Display, Source_Serif_4, PT_Mono } from "next/font/google"
 import "./globals.css"
 import Navbar from "@/components/Navbar"
 import { LanguageProvider } from "@/components/LanguageProvider"
+import { ThemeProvider } from "@/components/ThemeProvider"
 
 const display = Playfair_Display({
   subsets: ["latin"],
@@ -32,8 +33,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${display.variable} ${primary.variable} ${mono.variable}`}>
       <body className="antialiased min-h-screen">
         <LanguageProvider>
-          <Navbar />
-          <main>{children}</main>
+          <ThemeProvider>
+            <Navbar />
+            <main>{children}</main>
+          </ThemeProvider>
         </LanguageProvider>
       </body>
     </html>

@@ -1,16 +1,17 @@
 import { createClient } from '@/lib/supabaseServer'
 import { validateVoterName } from '@/lib/pollUtils'
+import { isPollPasswordCorrect } from '@/lib/pollPassword'
 import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { poll_id, option_id, voter_session, voter_name } = await request.json()
+  const { poll_id, option_id, voter_session, voter_name, voter_password, admin_token } = await request.json()
 
   const { data: poll } = await supabase
     .from('polls')
-    .select('allow_multiple, closes_at, require_name')
+    .select('allow_multiple, closes_at, require_name, created_by, admin_token, password_hash')
     .eq('id', poll_id)
     .single()
 
@@ -25,6 +26,15 @@ export async function POST(request: Request) {
   const nameError = validateVoterName(voter_name || '', poll.require_name)
   if (nameError) {
     return NextResponse.json({ error: nameError }, { status: 400 })
+  }
+
+  if (poll.password_hash) {
+    const isAdminCaller =
+      (!!user && poll.created_by === user.id) ||
+      (!!poll.admin_token && admin_token === poll.admin_token)
+    if (!isAdminCaller && !isPollPasswordCorrect(voter_password || '', poll.password_hash)) {
+      return NextResponse.json({ error: 'wrong-password' }, { status: 403 })
+    }
   }
 
   if (!poll.allow_multiple) {

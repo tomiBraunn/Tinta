@@ -1,71 +1,65 @@
 import { describe, it, expect } from 'vitest'
 import {
-  parseOptions,
+  normalizeOption,
+  validatePollOptions,
   validatePollInput,
   getUsername,
   parseClosesAt,
   isPollClosed,
-  isPollExpired,
   validateVoterName,
-  guestExpiryIso,
   formatDateTime,
 } from '@/lib/pollUtils'
 
-describe('parseOptions', () => {
-  it('splits comma-separated options into trimmed strings', () => {
-    const result = parseOptions('Option A, Option B, Option C')
-    expect(result).toEqual(['Option A', 'Option B', 'Option C'])
+describe('normalizeOption', () => {
+  it('trims whitespace and collapses inner spaces', () => {
+    expect(normalizeOption('  Option   A  ')).toBe('Option A')
+  })
+})
+
+describe('validatePollOptions', () => {
+  it('returns null for 2 or more options', () => {
+    expect(validatePollOptions(['A', 'B'])).toBeNull()
+    expect(validatePollOptions(['A', 'B', 'C'])).toBeNull()
   })
 
-  it('trims whitespace from each option', () => {
-    const result = parseOptions('  Option A , Option B  ,Option C')
-    expect(result).toEqual(['Option A', 'Option B', 'Option C'])
+  it('filters out blank entries before counting', () => {
+    expect(validatePollOptions(['A', '', '  '])).toBe('At least 2 options are required')
   })
 
-  it('filters out empty entries from trailing commas', () => {
-    const result = parseOptions('A,B,')
-    expect(result).toEqual(['A', 'B'])
-  })
-
-  it('filters out whitespace-only entries', () => {
-    const result = parseOptions('A,   ,B')
-    expect(result).toEqual(['A', 'B'])
-  })
-
-  it('returns empty array for empty string', () => {
-    const result = parseOptions('')
-    expect(result).toEqual([])
+  it('returns error when fewer than 2 options', () => {
+    expect(validatePollOptions(['A'])).toBe('At least 2 options are required')
+    expect(validatePollOptions([])).toBe('At least 2 options are required')
   })
 })
 
 describe('validatePollInput', () => {
   it('returns null for valid inputs with 2 options', () => {
-    const error = validatePollInput('My Poll', 'A, B')
+    const error = validatePollInput('My Poll', ['A', 'B'])
     expect(error).toBeNull()
   })
 
   it('returns null for valid inputs with many options', () => {
-    const error = validatePollInput('Title', 'A, B, C, D')
+    const error = validatePollInput('Title', ['A', 'B', 'C', 'D'])
     expect(error).toBeNull()
   })
 
   it('returns error when title is empty', () => {
-    const error = validatePollInput('', 'A, B')
+    const error = validatePollInput('', ['A', 'B'])
     expect(error).toBe('Title and options are required')
   })
 
-  it('returns error when optionsRaw is empty', () => {
-    const error = validatePollInput('My Poll', '')
+  it('returns error when no options are provided', () => {
+    const error = validatePollInput('My Poll', [])
     expect(error).toBe('Title and options are required')
   })
 
   it('returns error when only 1 option is provided', () => {
-    const error = validatePollInput('My Poll', 'A')
+    const error = validatePollInput('My Poll', ['A'])
     expect(error).toBe('At least 2 options are required')
   })
 
   it('returns error when title and options are both empty', () => {
-    const error = validatePollInput('', '')
+    const error = validatePollInput('', [])
     expect(error).toBe('Title and options are required')
   })
 })
@@ -122,27 +116,6 @@ describe('isPollClosed', () => {
   it('returns false when closes_at is null or in the future', () => {
     expect(isPollClosed({ closes_at: null })).toBe(false)
     expect(isPollClosed({ closes_at: '2099-01-01T00:00:00.000Z' })).toBe(false)
-  })
-})
-
-describe('isPollExpired', () => {
-  it('returns true when expires_at is in the past', () => {
-    expect(isPollExpired({ expires_at: '2000-01-01T00:00:00.000Z' })).toBe(true)
-  })
-
-  it('returns false when expires_at is null or in the future', () => {
-    expect(isPollExpired({ expires_at: null })).toBe(false)
-    expect(isPollExpired({ expires_at: '2099-01-01T00:00:00.000Z' })).toBe(false)
-  })
-})
-
-describe('guestExpiryIso', () => {
-  it('returns an ISO date roughly one week ahead', () => {
-    const expiry = new Date(guestExpiryIso()).getTime()
-    const now = Date.now()
-    const weekMs = 7 * 24 * 60 * 60 * 1000
-    expect(expiry).toBeGreaterThan(now + weekMs - 60_000)
-    expect(expiry).toBeLessThan(now + weekMs + 60_000)
   })
 })
 

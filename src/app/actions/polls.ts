@@ -4,13 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabaseServer'
 import {
-  parseOptions,
   validatePollInput,
+  validatePollOptions,
   validateVoterName,
   getUsername,
   parseClosesAt,
-  guestExpiryIso,
 } from '@/lib/pollUtils'
+import { hashPollPassword, isPollPasswordCorrect } from '@/lib/pollPassword'
 
 export async function createPoll(prevState: { error: string }, formData: FormData) {
   const supabase = await createClient()
@@ -42,37 +42,49 @@ export async function createPoll(prevState: { error: string }, formData: FormDat
 
   const title = formData.get('title') as string
   const description = (formData.get('description') as string) || ''
-  const optionsRaw = formData.get('options') as string
+  const optionsRaw = (formData.get('options') as string) || '[]'
+  const isPublic = formData.get('isPublic') === 'true'
+  const password = (formData.get('password') as string) || ''
   const allowMultiple = formData.get('allowMultiple') === 'on'
   const requireName = formData.get('requireName') === 'on'
   const namesVisibility = formData.get('namesVisibility') === 'public' ? 'public' : 'admin'
   const closesRaw = (formData.get('closesAt') as string) || ''
 
-  const validationError = validatePollInput(title, optionsRaw)
+  let options: string[] = []
+  try {
+    options = JSON.parse(optionsRaw)
+  } catch {
+    options = []
+  }
+
+  const validationError = validatePollInput(title, options)
   if (validationError) return { error: validationError }
+
+  const optionsValidationError = validatePollOptions(options)
+  if (optionsValidationError) return { error: optionsValidationError }
+
+  if (password && password.length < 4) {
+    return { error: 'Password must be at least 4 characters' }
+  }
 
   const closesAt = parseClosesAt(closesRaw)
   if (closesRaw.trim() && !closesAt) {
     return { error: 'Invalid closing date' }
   }
 
-  const options = parseOptions(optionsRaw)
-
-  const adminToken = isAuthenticated ? null : crypto.randomUUID()
-
   const { data: poll, error: pollError } = await supabase
     .from('polls')
     .insert({
-      title,
+      title: title.trim(),
       description,
       created_by: isAuthenticated ? user.id : null,
       allow_multiple: allowMultiple,
-      is_public: isAuthenticated,
-      expires_at: isAuthenticated ? null : guestExpiryIso(),
+      is_public: isPublic,
       closes_at: closesAt,
       require_name: requireName,
       names_visibility: namesVisibility,
-      admin_token: adminToken,
+      admin_token: isAuthenticated ? null : crypto.randomUUID(),
+      password_hash: password ? hashPollPassword(password) : null,
     })
     .select()
     .single()
@@ -81,7 +93,10 @@ export async function createPoll(prevState: { error: string }, formData: FormDat
     return { error: pollError.message }
   }
 
-  const pollOptions = options.map(option_text => ({ poll_id: poll.id, option_text }))
+  const pollOptions = options
+    .map((option_text) => ({ poll_id: poll.id, option_text: option_text.trim() }))
+    .filter((opt) => opt.option_text)
+    .map((opt, index) => ({ ...opt, position: index }))
 
   const { error: optionsError } = await supabase
     .from('poll_options')
@@ -92,16 +107,23 @@ export async function createPoll(prevState: { error: string }, formData: FormDat
   }
 
   revalidatePath('/polls')
-  redirect(isAuthenticated ? `/polls/${poll.id}` : `/polls/${poll.id}?admin=${adminToken}`)
+  redirect(isAuthenticated ? `/polls/${poll.id}` : `/polls/${poll.id}?admin=${poll.admin_token}`)
 }
 
-export async function vote(pollId: string, optionId: string, voterSession: string, voterName?: string) {
+export async function vote(
+  pollId: string,
+  optionId: string,
+  voterSession: string,
+  voterName?: string,
+  voterPassword?: string,
+  adminToken?: string
+) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   const { data: poll } = await supabase
     .from('polls')
-    .select('allow_multiple, closes_at, require_name')
+    .select('allow_multiple, closes_at, require_name, created_by, admin_token, password_hash')
     .eq('id', pollId)
     .single()
 
@@ -115,6 +137,15 @@ export async function vote(pollId: string, optionId: string, voterSession: strin
 
   const nameError = validateVoterName(voterName || '', poll.require_name)
   if (nameError) return { error: nameError }
+
+  if (poll.password_hash) {
+    const isAdminCaller =
+      (!!user && poll.created_by === user.id) ||
+      (!!poll.admin_token && adminToken === poll.admin_token)
+    if (!isAdminCaller && !isPollPasswordCorrect(voterPassword || '', poll.password_hash)) {
+      return { error: 'wrong-password' }
+    }
+  }
 
   if (!poll.allow_multiple) {
     const orFilter = user

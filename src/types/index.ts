@@ -13,7 +13,7 @@ export interface Poll {
   allow_multiple: boolean
   is_active: boolean
   is_public: boolean
-  expires_at: string | null
+  password_hash?: string | null
   closes_at: string | null
   require_name: boolean
   names_visibility: 'public' | 'admin'
@@ -26,6 +26,7 @@ export interface PollOption {
   id: string
   poll_id: string
   option_text: string
+  position?: number
   votes?: Vote[]
   vote_count?: number
 }

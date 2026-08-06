@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS polls (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   allow_multiple BOOLEAN DEFAULT FALSE,
   is_active BOOLEAN DEFAULT TRUE,
-  is_public BOOLEAN DEFAULT FALSE,
-  expires_at TIMESTAMPTZ,
+  is_public BOOLEAN DEFAULT TRUE,
+  password_hash TEXT,
   closes_at TIMESTAMPTZ,
   require_name BOOLEAN DEFAULT FALSE,
   names_visibility TEXT DEFAULT 'admin' CHECK (names_visibility IN ('public', 'admin')),
@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS polls (
 CREATE TABLE IF NOT EXISTS poll_options (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   poll_id UUID NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
-  option_text TEXT NOT NULL
+  option_text TEXT NOT NULL,
+  position INTEGER DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS votes (

@@ -1,22 +1,22 @@
-export function parseOptions(raw: string): string[] {
-  return raw.split(',').map(o => o.trim()).filter(Boolean)
+export function normalizeOption(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ')
 }
 
-export function validatePollInput(title: string, optionsRaw: string): string | null {
-  if (!title || !optionsRaw) return 'Title and options are required'
-  const options = parseOptions(optionsRaw)
-  if (options.length < 2) return 'At least 2 options are required'
+export function validatePollOptions(options: string[]): string | null {
+  const cleaned = options.map(normalizeOption).filter(Boolean)
+  if (cleaned.length < 2) return 'At least 2 options are required'
   return null
+}
+
+export function validatePollInput(title: string, options: string[]): string | null {
+  if (!title?.trim() || !Array.isArray(options) || options.length === 0) {
+    return 'Title and options are required'
+  }
+  return validatePollOptions(options)
 }
 
 export function getUsername(email: string | undefined, metadataUsername?: string): string {
   return metadataUsername || email?.split('@')[0] || 'user'
-}
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
-
-export function guestExpiryIso(): string {
-  return new Date(Date.now() + WEEK_MS).toISOString()
 }
 
 export function parseClosesAt(raw: string | null | undefined): string | null {
@@ -28,10 +28,6 @@ export function parseClosesAt(raw: string | null | undefined): string | null {
 
 export function isPollClosed(poll: { closes_at: string | null | undefined }): boolean {
   return !!poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now()
-}
-
-export function isPollExpired(poll: { expires_at: string | null | undefined }): boolean {
-  return !!poll.expires_at && new Date(poll.expires_at).getTime() <= Date.now()
 }
 
 export function validateVoterName(name: string, requireName: boolean): string | null {
