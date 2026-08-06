@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react'
 import {
   translations,
   detectLang,
@@ -9,6 +9,12 @@ import {
   type TranslationKey,
   type TranslationVars,
 } from '@/lib/i18n'
+
+const noop = () => () => {}
+
+function getSnapshot(): Lang {
+  return detectLang()
+}
 
 type I18nContextValue = {
   lang: Lang
@@ -21,7 +27,7 @@ const I18nContext = createContext<I18nContextValue>({
 })
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang] = useState<Lang>(() => detectLang())
+  const lang = useSyncExternalStore(noop, getSnapshot, () => 'en' as Lang)
 
   useEffect(() => {
     document.documentElement.lang = lang
