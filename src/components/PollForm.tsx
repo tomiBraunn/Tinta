@@ -11,6 +11,7 @@ export default function PollForm() {
   const [state, formAction, pending] = useActionState(createPoll, initialState)
   const [options, setOptions] = useState<string[]>(['', ''])
   const [draft, setDraft] = useState('')
+  const [fixedCount, setFixedCount] = useState(false)
 
   const addOption = () => {
     const value = draft.trim()
@@ -135,6 +136,28 @@ export default function PollForm() {
           <p className="text-xs text-paper-muted">{t('create.allowMultipleHint')}</p>
         </div>
       </label>
+      <div className="border border-paper-border p-3 space-y-3">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox" checked={fixedCount}
+            onChange={(e) => setFixedCount(e.target.checked)}
+            className="w-4 h-4 accent-paper-primary"
+          />
+          <div>
+            <span className="text-sm font-medium text-paper-text">{t('create.fixedCount')}</span>
+            <p className="text-xs text-paper-muted">{t('create.fixedCountHint')}</p>
+          </div>
+        </label>
+        {fixedCount && (
+          <div className="pl-7">
+            <label htmlFor="maxChoices" className="block text-xs text-paper-muted mb-1.5">{t('create.fixedCountLabel')}</label>
+            <input
+              id="maxChoices" name="maxChoices" type="number" min={1} max={50} defaultValue={3} required
+              className="w-24 border border-paper-border bg-paper-surface px-3 py-2 text-sm text-paper-text focus:outline-none focus:border-paper-primary transition-colors"
+            />
+          </div>
+        )}
+      </div>
       <label className="flex items-center gap-3 border border-paper-border p-3 cursor-pointer hover:bg-paper-subtle transition-colors">
         <input id="requireName" name="requireName" type="checkbox" className="w-4 h-4 accent-paper-primary" />
         <div>

@@ -7,11 +7,11 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { poll_id, option_id, voter_session, voter_name, voter_password, admin_token } = await request.json()
+  const { poll_id, option_id, voter_session, voter_name, voter_password, admin_token, quantity } = await request.json()
 
   const { data: poll } = await supabase
     .from('polls')
-    .select('allow_multiple, closes_at, require_name, created_by, admin_token, password_hash')
+    .select('allow_multiple, max_choices, closes_at, require_name, created_by, admin_token, password_hash')
     .eq('id', poll_id)
     .single()
 
@@ -37,11 +37,11 @@ export async function POST(request: Request) {
     }
   }
 
-  if (!poll.allow_multiple) {
-    const orFilter = user
-      ? `voter_session.eq.${voter_session},voter_id.eq.${user.id}`
-      : `voter_session.eq.${voter_session}`
+  const orFilter = user
+    ? `voter_session.eq.${voter_session},voter_id.eq.${user.id}`
+    : `voter_session.eq.${voter_session}`
 
+  if (!poll.allow_multiple) {
     const { data: existing } = await supabase
       .from('votes')
       .select('id')
@@ -54,15 +54,33 @@ export async function POST(request: Request) {
     }
   }
 
-  const { error } = await supabase
-    .from('votes')
-    .insert({
-      poll_id,
-      option_id,
-      voter_id: user?.id || null,
-      voter_session,
-      voter_name: (voter_name || '').trim(),
-    })
+  // Fixed-items polls: one row per unit. Client enforces the exact total;
+  // server enforces the ceiling so nobody can exceed max_choices by replaying.
+  const qty = poll.max_choices
+    ? Math.max(1, Math.min(Math.floor(Number(quantity) || 1), poll.max_choices))
+    : 1
+
+  if (poll.max_choices) {
+    const { count: alreadyCast } = await supabase
+      .from('votes')
+      .select('id', { count: 'exact', head: true })
+      .eq('poll_id', poll_id)
+      .or(orFilter)
+
+    if ((alreadyCast || 0) + qty > poll.max_choices) {
+      return NextResponse.json({ error: 'max-choices' }, { status: 400 })
+    }
+  }
+
+  const rows = Array.from({ length: qty }, () => ({
+    poll_id,
+    option_id,
+    voter_id: user?.id || null,
+    voter_session,
+    voter_name: (voter_name || '').trim(),
+  }))
+
+  const { error } = await supabase.from('votes').insert(rows)
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 })

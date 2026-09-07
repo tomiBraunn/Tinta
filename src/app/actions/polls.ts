@@ -7,6 +7,7 @@ import {
   validatePollInput,
   validatePollOptions,
   validateVoterName,
+  validateMaxChoices,
   getUsername,
   parseClosesAt,
 } from '@/lib/pollUtils'
@@ -46,6 +47,9 @@ export async function createPoll(prevState: { error: string }, formData: FormDat
   const isPublic = formData.get('isPublic') === 'true'
   const password = (formData.get('password') as string) || ''
   const allowMultiple = formData.get('allowMultiple') === 'on'
+  const { value: maxChoices, error: maxChoicesError } = validateMaxChoices(
+    formData.get('maxChoices') as string
+  )
   const requireName = formData.get('requireName') === 'on'
   const namesVisibility = formData.get('namesVisibility') === 'public' ? 'public' : 'admin'
   const closesRaw = (formData.get('closesAt') as string) || ''
@@ -63,6 +67,8 @@ export async function createPoll(prevState: { error: string }, formData: FormDat
   const optionsValidationError = validatePollOptions(options)
   if (optionsValidationError) return { error: optionsValidationError }
 
+  if (maxChoicesError) return { error: 'Items per voter must be a whole number between 1 and 50' }
+
   if (password && password.length < 4) {
     return { error: 'Password must be at least 4 characters' }
   }
@@ -78,7 +84,8 @@ export async function createPoll(prevState: { error: string }, formData: FormDat
       title: title.trim(),
       description,
       created_by: isAuthenticated ? user.id : null,
-      allow_multiple: allowMultiple,
+      allow_multiple: allowMultiple || maxChoices !== null,
+      max_choices: maxChoices,
       is_public: isPublic,
       closes_at: closesAt,
       require_name: requireName,

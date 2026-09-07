@@ -46,6 +46,7 @@ export default function PollView({
   const [totalVotes, setTotalVotes] = useState(initialTotal)
   const [hasVoted, setHasVoted] = useState(false)
   const [selectedOptions, setSelectedOptions] = useState<string[]>([])
+  const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [voterName, setVoterName] = useState('')
   const [password, setPassword] = useState('')
   const [voting, setVoting] = useState(false)
@@ -95,6 +96,18 @@ export default function PollView({
       })
   }, [poll.id, sessionId, userId])
 
+  const maxChoices = poll.max_choices ?? 0
+  const totalPicked = Object.values(quantities).reduce((sum, n) => sum + n, 0)
+
+  const changeQty = (optionId: string, delta: 1 | -1) => {
+    setQuantities((prev) => {
+      const current = prev[optionId] || 0
+      if (delta === 1 && totalPicked >= maxChoices) return prev
+      const next = Math.max(0, current + delta)
+      return { ...prev, [optionId]: next }
+    })
+  }
+
   const toggleOption = (optionId: string) => {
     setSelectedOptions((prev) =>
       poll.allow_multiple
@@ -104,7 +117,14 @@ export default function PollView({
   }
 
   const handleVote = async () => {
-    if (selectedOptions.length === 0 || voting || closed) return
+    const picks: { optionId: string; quantity: number }[] = maxChoices
+      ? Object.entries(quantities)
+          .filter(([, n]) => n > 0)
+          .map(([optionId, n]) => ({ optionId, quantity: n }))
+      : selectedOptions.map((optionId) => ({ optionId, quantity: 1 }))
+
+    if (picks.length === 0 || voting || closed) return
+    if (maxChoices && totalPicked !== maxChoices) return
     const nameError = validateVoterName(voterName, poll.require_name)
     if (nameError) {
       setError(t('poll.nameRequired'))
@@ -113,13 +133,14 @@ export default function PollView({
     setVoting(true)
     setError('')
 
-    for (const optionId of selectedOptions) {
+    for (const pick of picks) {
       const res = await fetch('/api/vote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           poll_id: poll.id,
-          option_id: optionId,
+          option_id: pick.optionId,
+          quantity: pick.quantity,
           voter_session: sessionId,
           voter_name: voterName.trim(),
           voter_password: password,
@@ -135,7 +156,9 @@ export default function PollView({
               ? t('poll.closed')
               : data.error === 'wrong-password'
                 ? t('poll.wrongPassword')
-                : t('poll.voteError')
+                : data.error === 'max-choices'
+                  ? t('poll.maxChoicesError')
+                  : t('poll.voteError')
         )
         setVoting(false)
         return
@@ -211,33 +234,71 @@ export default function PollView({
         ) : (
           <div>
             <p className="text-sm text-paper-text mb-3">
-              {poll.allow_multiple ? t('poll.selectMany') : t('poll.selectOne')}
+              {maxChoices
+                ? t('poll.selectExactly', { count: maxChoices })
+                : poll.allow_multiple ? t('poll.selectMany') : t('poll.selectOne')}
             </p>
-            <div className="space-y-2 mb-5">
-              {options.map((opt) => {
-                const selected = selectedOptions.includes(opt.id)
-                return (
-                  <button
-                    key={opt.id}
-                    onClick={() => toggleOption(opt.id)}
-                    className={`w-full text-left border px-4 py-3 text-sm transition-colors ${
-                      selected
-                        ? 'border-paper-primary bg-paper-primary/5 text-paper-primary'
-                        : 'border-paper-border text-paper-text hover:border-paper-text/30'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-4 h-4 border flex items-center justify-center transition-colors ${
-                        selected ? 'border-paper-primary bg-paper-primary' : 'border-paper-muted'
-                      }`}>
-                        {selected && <span className="text-paper-surface text-xs leading-none">✔</span>}
+            {maxChoices ? (
+              <div className="mb-5">
+                <p className="font-[family-name:var(--font-mono)] text-xs text-paper-muted mb-2 text-right">
+                  {t('poll.progress', { current: totalPicked, total: maxChoices })}
+                </p>
+                <div className="space-y-2">
+                  {options.map((opt) => {
+                    const qty = quantities[opt.id] || 0
+                    return (
+                      <div
+                        key={opt.id}
+                        className={`flex items-center justify-between border px-4 py-3 text-sm ${
+                          qty > 0 ? 'border-paper-primary bg-paper-primary/5' : 'border-paper-border'
+                        }`}
+                      >
+                        <span className={qty > 0 ? 'text-paper-primary' : 'text-paper-text'}>{opt.option_text}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button" onClick={() => changeQty(opt.id, -1)} disabled={qty === 0}
+                            aria-label="−"
+                            className="w-7 h-7 border border-paper-border text-paper-muted hover:text-paper-primary hover:border-paper-primary disabled:opacity-30 transition-colors leading-none"
+                          >−</button>
+                          <span className="w-6 text-center font-[family-name:var(--font-mono)] text-paper-text">{qty}</span>
+                          <button
+                            type="button" onClick={() => changeQty(opt.id, 1)} disabled={totalPicked >= maxChoices}
+                            aria-label="+"
+                            className="w-7 h-7 border border-paper-border text-paper-muted hover:text-paper-primary hover:border-paper-primary disabled:opacity-30 transition-colors leading-none"
+                          >+</button>
+                        </div>
                       </div>
-                      {opt.option_text}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2 mb-5">
+                {options.map((opt) => {
+                  const selected = selectedOptions.includes(opt.id)
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => toggleOption(opt.id)}
+                      className={`w-full text-left border px-4 py-3 text-sm transition-colors ${
+                        selected
+                          ? 'border-paper-primary bg-paper-primary/5 text-paper-primary'
+                          : 'border-paper-border text-paper-text hover:border-paper-text/30'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-4 h-4 border flex items-center justify-center transition-colors ${
+                          selected ? 'border-paper-primary bg-paper-primary' : 'border-paper-muted'
+                        }`}>
+                          {selected && <span className="text-paper-surface text-xs leading-none">✔</span>}
+                        </div>
+                        {opt.option_text}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
             {poll.require_name && (
               <div className="mb-5">
                 <label htmlFor="voterName" className="block text-sm font-medium text-paper-text mb-1.5">{t('poll.yourName')}</label>
@@ -265,7 +326,7 @@ export default function PollView({
             )}
             <button
               onClick={handleVote}
-              disabled={selectedOptions.length === 0 || voting}
+              disabled={voting || (maxChoices ? totalPicked !== maxChoices : selectedOptions.length === 0)}
               className="w-full bg-paper-primary text-paper-surface py-3 text-sm font-medium hover:opacity-80 transition-opacity disabled:opacity-50"
             >
               {voting ? t('poll.voting') : t('poll.vote')}

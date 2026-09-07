@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS polls (
   created_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   allow_multiple BOOLEAN DEFAULT FALSE,
+  max_choices INTEGER CHECK (max_choices IS NULL OR max_choices > 0),
   is_active BOOLEAN DEFAULT TRUE,
   is_public BOOLEAN DEFAULT TRUE,
   password_hash TEXT,

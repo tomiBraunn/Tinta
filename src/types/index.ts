@@ -11,6 +11,7 @@ export interface Poll {
   created_by: string | null
   created_at: string
   allow_multiple: boolean
+  max_choices: number | null
   is_active: boolean
   is_public: boolean
   password_hash?: string | null

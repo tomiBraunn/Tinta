@@ -7,6 +7,7 @@ import {
   parseClosesAt,
   isPollClosed,
   validateVoterName,
+  validateMaxChoices,
   formatDateTime,
 } from '@/lib/pollUtils'
 
@@ -131,6 +132,27 @@ describe('validateVoterName', () => {
 
   it('returns null when a name is not required', () => {
     expect(validateVoterName('', false)).toBeNull()
+  })
+})
+
+describe('validateMaxChoices', () => {
+  it('treats empty input as feature off', () => {
+    expect(validateMaxChoices('')).toEqual({ value: null, error: null })
+    expect(validateMaxChoices(null)).toEqual({ value: null, error: null })
+    expect(validateMaxChoices(undefined)).toEqual({ value: null, error: null })
+  })
+
+  it('accepts a whole number between 1 and 50', () => {
+    expect(validateMaxChoices('3')).toEqual({ value: 3, error: null })
+    expect(validateMaxChoices('50')).toEqual({ value: 50, error: null })
+  })
+
+  it('rejects zero, negatives, decimals and out-of-range values', () => {
+    expect(validateMaxChoices('0').error).toBe('max-choices-invalid')
+    expect(validateMaxChoices('-2').error).toBe('max-choices-invalid')
+    expect(validateMaxChoices('2.5').error).toBe('max-choices-invalid')
+    expect(validateMaxChoices('51').error).toBe('max-choices-invalid')
+    expect(validateMaxChoices('abc').error).toBe('max-choices-invalid')
   })
 })
 

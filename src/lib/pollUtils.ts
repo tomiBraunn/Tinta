@@ -30,6 +30,18 @@ export function isPollClosed(poll: { closes_at: string | null | undefined }): bo
   return !!poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now()
 }
 
+// Parses the admin's "fixed items per voter" field. Empty = feature off.
+export function validateMaxChoices(
+  raw: string | null | undefined
+): { value: number | null; error: string | null } {
+  if (!raw || !raw.trim()) return { value: null, error: null }
+  const n = Number(raw)
+  if (!Number.isInteger(n) || n < 1 || n > 50) {
+    return { value: null, error: 'max-choices-invalid' }
+  }
+  return { value: n, error: null }
+}
+
 export function validateVoterName(name: string, requireName: boolean): string | null {
   if (requireName && !name.trim()) return 'name-required'
   return null
